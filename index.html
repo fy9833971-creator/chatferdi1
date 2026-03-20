@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Chat - Bos Ferdi</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        
+        body { 
+            background: #111; 
+            color: white; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+
+        /* Login Section */
+        #login-section {
+            background: #222;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        h2 { color: #0084ff; margin-bottom: 20px; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #333;
+            color: white;
+            outline: none;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: #0084ff;
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* App Section */
+        #app-container {
+            display: none;
+            width: 100%;
+            max-width: 500px;
+            height: 90vh;
+            background: #1e1e1e;
+            flex-direction: column;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        header {
+            background: #2d2d2d;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+        }
+
+        #chat-box {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            background: #121212;
+        }
+
+        /* Balon Chat */
+        .msg {
+            max-width: 75%;
+            padding: 10px 15px;
+            border-radius: 18px;
+            font-size: 14px;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .me {
+            align-self: flex-end;
+            background: #0084ff;
+            border-bottom-right-radius: 4px;
+        }
+
+        .others {
+            align-self: flex-start;
+            background: #333;
+            border-bottom-left-radius: 4px;
+        }
+
+        .sender-name { font-size: 10px; font-weight: bold; color: #888; margin-bottom: 4px; display: block; }
+
+        /* Area Input */
+        .input-area { padding: 15px; display: flex; gap: 10px; background: #2d2d2d; }
+        .input-area input { margin: 0; flex: 1; }
+
+        .btn-send { background: #0084ff; padding: 0 20px; border-radius: 8px; border: none; color: white; cursor: pointer; }
+        
+        .btn-clear { background: #e74c3c; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 11px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="login-section">
+        <h2>FakeBook Chat</h2>
+        <input type="text" id="userid" placeholder="ID (ferdi / user2)">
+        <input type="password" id="userpass" placeholder="Password (123 / 456)">
+        <button class="btn-primary" onclick="handleLogin()">Login</button>
+    </div>
+
+    <div id="app-container">
+        <header>
+            <div>
+                <strong id="display-name" style="color: #0084ff;">User</strong>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-clear" onclick="clearAllChats()">Bersihkan Semua</button>
+                <button onclick="location.reload()" style="background:none; border:none; color:#ff4d4d; cursor:pointer;">Logout</button>
+            </div>
+        </header>
+
+        <div id="chat-box"></div>
+
+        <div class="input-area">
+            <input type="text" id="chat-input" placeholder="Tulis pesan...">
+            <button class="btn-send" onclick="sendChat()">Kirim</button>
+        </div>
+    </div>
+
+    <script>
+        const users = [
+            { id: "ferdi", pass: "123", name: "Bos Ferdi" },
+            { id: "user2", pass: "456", name: "User Dua" }
+        ];
+
+        let currentUser = null;
+
+        function getMessages() {
+            return JSON.parse(localStorage.getItem('ferdi_chat_db')) || [];
+        }
+
+        function handleLogin() {
+            const id = document.getElementById('userid').value;
+            const pass = document.getElementById('userpass').value;
+            const user = users.find(u => u.id === id && u.pass === pass);
+
+            if (user) {
+                currentUser = user;
+                document.getElementById('login-section').classList.add('hidden');
+                document.getElementById('app-container').style.display = 'flex';
+                document.getElementById('display-name').innerText = currentUser.name;
+                renderChats();
+            } else { alert("ID/Pass salah!"); }
+        }
+
+        function renderChats() {
+            if (!currentUser) return;
+            const chatBox = document.getElementById('chat-box');
+            const messages = getMessages();
+            chatBox.innerHTML = '';
+
+            messages.forEach((msg, index) => {
+                const isMe = msg.sender === currentUser.name;
+                const msgDiv = document.createElement('div');
+                msgDiv.className = `msg ${isMe ? 'me' : 'others'}`;
+                // Tambahkan title agar user tahu bisa diklik untuk hapus
+                if(isMe) msgDiv.title = "Klik untuk hapus pesan ini";
+                
+                msgDiv.innerHTML = `<span class="sender-name">${isMe ? 'Anda' : msg.sender}</span>${msg.text}`;
+                
+                // Fungsi hapus per pesan (hanya bisa hapus pesan sendiri)
+                if(isMe) {
+                    msgDiv.onclick = () => deleteSingleMessage(index);
+                }
+
+                chatBox.appendChild(msgDiv);
+            });
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            if (!input.value.trim()) return;
+
+            const messages = getMessages();
+            messages.push({ sender: currentUser.name, text: input.value });
+            localStorage.setItem('ferdi_chat_db', JSON.stringify(messages));
+            renderChats();
+            input.value = '';
+        }
+
+        // HAPUS SATU PESAN
+        function deleteSingleMessage(index) {
+            if(confirm("Hapus pesan ini?")) {
+                const messages = getMessages();
+                messages.splice(index, 1);
+                localStorage.setItem('ferdi_chat_db', JSON.stringify(messages));
+                renderChats();
+            }
+        }
+
+        // HAPUS SEMUA CHAT
+        function clearAllChats() {
+            if(confirm("Yakin mau hapus semua percakapan?")) {
+                localStorage.removeItem('ferdi_chat_db');
+                renderChats();
+            }
+        }
+
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'ferdi_chat_db') renderChats();
+        });
+
+        document.getElementById('chat-input').addEventListener('keypress', (e) => {
+            if(e.key === 'Enter') sendChat();
+        });
+    </script>
+</body>
+</html>
